@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ez-resy Configuration</title>
+    <style>
+      body { font-family: Arial, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+      label { display:block; margin-top: 1rem; font-weight:600; }
+      select, input[type=text], input[type=date], input[type=password] { width:100%; padding:8px; margin-top:6px; box-sizing:border-box; }
+      button { margin-top:1rem; padding:10px 16px; }
+      .row { display:flex; gap:1rem; }
+      .col { flex:1; }
+    </style>
+  </head>
+  <body>
+    <h1>ez-resy Configuration</h1>
+    <form id="configForm">
+      <label for="VENUE_ID">Venue</label>
+      <select id="VENUE_ID" name="VENUE_ID"></select>
+      <div id="customVenueWrap" style="display:none; margin-top:6px;">
+        <input id="VENUE_ID_CUSTOM" placeholder="Enter custom venue id" />
+      </div>
+
+      <label for="DATE">Date</label>
+      <input type="date" id="DATE" name="DATE" />
+
+      <div class="row">
+        <div class="col">
+          <label for="EARLIEST">Earliest</label>
+          <select id="EARLIEST" name="EARLIEST"></select>
+        </div>
+        <div class="col">
+          <label for="LATEST">Latest</label>
+          <select id="LATEST" name="LATEST"></select>
+        </div>
+      </div>
+
+      <label for="PARTY_SIZE">Party Size</label>
+      <select id="PARTY_SIZE" name="PARTY_SIZE"></select>
+
+      <label for="PAYMENT_ID">Payment ID</label>
+      <input type="text" id="PAYMENT_ID" name="PAYMENT_ID" />
+
+      <label for="AUTH_TOKEN">Auth Token</label>
+      <input type="password" id="AUTH_TOKEN" name="AUTH_TOKEN" />
+
+      <button type="submit">Save</button>
+      <div id="message" style="margin-top:1rem;color:green"></div>
+    </form>
+
+    <script>
+      const venueSelect = document.getElementById('VENUE_ID');
+      const venueCustom = document.getElementById('VENUE_ID_CUSTOM');
+      const customWrap = document.getElementById('customVenueWrap');
+      const presetVenues = [
+        { id: '4408', name: 'Default (4408)' },
+        { id: 'CUSTOM', name: 'Custom...' }
+      ];
+
+      function makeTimeOptions(select) {
+        select.innerHTML = '';
+        const startHour = 10; const endHour = 23;
+        for (let h = startHour; h <= endHour; h++) {
+          for (let m of [0,30]) {
+            const hh = String(h).padStart(2,'0');
+            const mm = String(m).padStart(2,'0');
+            const val = `${hh}:${mm}`;
+            const opt = document.createElement('option'); opt.value = val; opt.textContent = val;
+            select.appendChild(opt);
+          }
+        }
+      }
+
+      function makePartyOptions() {
+        const s = document.getElementById('PARTY_SIZE');
+        s.innerHTML = '';
+        for (let i=1;i<=12;i++){
+          const opt = document.createElement('option'); opt.value = String(i); opt.textContent = String(i);
+          s.appendChild(opt);
+        }
+      }
+
+      function makeVenueOptions() {
+        venueSelect.innerHTML = '';
+        for (const v of presetVenues) {
+          const o = document.createElement('option'); o.value = v.id; o.textContent = v.name; venueSelect.appendChild(o);
+        }
+      }
+
+      venueSelect.addEventListener('change', () => {
+        if (venueSelect.value === 'CUSTOM') { customWrap.style.display = 'block'; } else { customWrap.style.display='none'; }
+      });
+
+      makeVenueOptions(); makeTimeOptions(document.getElementById('EARLIEST')); makeTimeOptions(document.getElementById('LATEST')); makePartyOptions();
+
+      async function load() {
+        const res = await fetch('/config');
+        const cfg = await res.json();
+        if (cfg.VENUE_ID) {
+          const found = Array.from(venueSelect.options).some(o=>o.value===cfg.VENUE_ID);
+          if (found) { venueSelect.value = cfg.VENUE_ID; } else { venueSelect.value='CUSTOM'; customWrap.style.display='block'; venueCustom.value = cfg.VENUE_ID; }
+        }
+        if (cfg.DATE) document.getElementById('DATE').value = cfg.DATE;
+        if (cfg.EARLIEST) document.getElementById('EARLIEST').value = cfg.EARLIEST;
+        if (cfg.LATEST) document.getElementById('LATEST').value = cfg.LATEST;
+        if (cfg.PARTY_SIZE) document.getElementById('PARTY_SIZE').value = cfg.PARTY_SIZE;
+        if (cfg.PAYMENT_ID) document.getElementById('PAYMENT_ID').value = cfg.PAYMENT_ID;
+        if (cfg.AUTH_TOKEN) document.getElementById('AUTH_TOKEN').value = cfg.AUTH_TOKEN;
+      }
+
+      document.getElementById('configForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const VENUE_ID = venueSelect.value === 'CUSTOM' ? venueCustom.value : venueSelect.value;
+        const payload = {
+          VENUE_ID,
+          DATE: document.getElementById('DATE').value,
+          EARLIEST: document.getElementById('EARLIEST').value,
+          LATEST: document.getElementById('LATEST').value,
+          PARTY_SIZE: document.getElementById('PARTY_SIZE').value,
+          PAYMENT_ID: document.getElementById('PAYMENT_ID').value,
+          AUTH_TOKEN: document.getElementById('AUTH_TOKEN').value
+        };
+        const res = await fetch('/config', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const json = await res.json();
+        const msg = document.getElementById('message');
+        if (json.success) { msg.style.color='green'; msg.textContent='Saved.'; } else { msg.style.color='red'; msg.textContent='Failed to save.'; }
+        setTimeout(()=>msg.textContent='','3000');
+      });
+
+      load();
+    </script>
+  </body>
+</html>
