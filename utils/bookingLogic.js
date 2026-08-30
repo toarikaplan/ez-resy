@@ -13,18 +13,75 @@ import {
 async function checkForExistingBooking() {
   let config = existingReservationConfig(process.env.AUTH_TOKEN);
   let venueId = process.env.VENUE_ID;
+
+  // helper to extract a YYYY-MM-DD date from a reservation object
+  const extractDateFromReservation = (reservation) => {
+    if (!reservation) return null;
+
+    const candidates = [
+      reservation.start_date,
+      reservation.start,
+      reservation.start_at,
+      reservation.starts_at,
+      reservation.reservation_date,
+      reservation.reservation_time,
+      reservation.time,
+      reservation.date,
+      reservation.booked_at,
+      reservation.created_at,
+    ];
+
+    for (const cand of candidates) {
+      if (!cand) continue;
+      // if it's already a YYYY-MM-DD or ISO string, grab the date portion
+      const match = String(cand).match(/(\d{4}-\d{2}-\d{2})/);
+      if (match) return match[1];
+    }
+
+    // fallback: stringify the whole object and search for the first YYYY-MM-DD
+    try {
+      const text = JSON.stringify(reservation);
+      const match = text.match(/(\d{4}-\d{2}-\d{2})/);
+      if (match) return match[1];
+    } catch (e) {
+      // ignore
+    }
+
+    return null;
+  };
+
   try {
     const response = await axios.request(config);
-    if (response.data.reservations[0]?.venue?.id == venueId) {
-      console.log(`You already have a reservation for tonight!`);
-      return true;
-    } else {
-      console.log(response.data.reservations[0]?.venue?.id)
-      console.log('Found no reservations')
+    const reservations = response.data?.reservations || [];
+    if (reservations.length === 0) {
+      console.log('Found no reservations');
       return false;
     }
+
+    // Find reservations for this venue
+    const venueReservations = reservations.filter(r => r?.venue?.id == venueId);
+    if (venueReservations.length === 0) {
+      console.log('Found reservations, but none for this venue');
+      return false;
+    }
+
+    // Check if any of the venue's reservations are on the same day as requested
+    const requestedDay = process.env.DATE; // expected format YYYY-MM-DD
+    for (const res of venueReservations) {
+      const resDay = extractDateFromReservation(res);
+      if (resDay && resDay === requestedDay) {
+        console.log(`You already have a reservation for ${requestedDay} at this venue.`);
+        return true;
+      }
+    }
+
+    // There are reservations for this venue but none match the requested day
+    console.log('Found an existing reservation for this venue, but on a different day — continuing.');
+    return false;
   } catch (error) {
     console.log(error);
+    // If we can't determine existing reservations, don't stop the booking flow
+    return false;
   }
 }
 
