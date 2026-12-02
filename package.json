@@ -1,12 +1,13 @@
 {
   "name": "resy",
   "version": "1.0.0",
-  "description": "",
+  "description": "Monitor Resy availability and optionally book a matching reservation",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test",
     "start": "./env_manager.sh && dotenv -e .env node index.js",
-    "start:today": "dotenv -e .env node index.js"
+    "start:today": "dotenv -e .env node index.js",
+    "monitor": "node monitor.js"
   },
   "keywords": [],
   "type": "module",
