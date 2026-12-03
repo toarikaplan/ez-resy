@@ -38,6 +38,7 @@ jobs:
           LATEST: ${{ vars.LATEST }}
           PARTY_SIZE: ${{ vars.PARTY_SIZE }}
           AUTH_TOKEN: ${{ secrets.RESY_AUTH_TOKEN }}
+          PAYMENT_ID: ${{ secrets.RESY_PAYMENT_ID }}
           POLL_INTERVAL_SECONDS: '30'
           MAX_MONITOR_MINUTES: '4'
           AUTO_BOOK: ${{ vars.AUTO_BOOK }}
