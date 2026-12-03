@@ -86,8 +86,9 @@ while (!stopping) {
           console.warn('Could not prepare the booking; will check again on the next poll.');
         } else {
           const booking = await makeBooking(bookingToken);
-          if (booking?.resy_token) {
-            console.log('Reservation confirmed!');
+          const reservationId = booking?.reservation_id;
+          if (reservationId || booking?.resy_token) {
+            console.log(`Reservation confirmed${reservationId ? ` (reservation_id: ${reservationId})` : ''}!`);
             break;
           }
           console.warn('Booking was not confirmed; will check again on the next poll.');
